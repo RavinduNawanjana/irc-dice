@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "irc-dice"
+version = "0.1.0"
+description = "Two-region DICE-2023 model with an institution-driven cost of capital and first-loss finance"
+authors = [{ name = "Ravindu Nawanjana" }]
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "pandas", "matplotlib", "pyomo"]
+
+[tool.setuptools]
+packages = ["irc_dice"]

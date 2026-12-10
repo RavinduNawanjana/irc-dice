@@ -1,0 +1,8 @@
+numpy>=1.24
+scipy>=1.10
+pandas>=2.0
+matplotlib>=3.7
+pyomo>=6.7
+idaes-pse>=2.4      # provides `idaes get-extensions`, which installs the IPOPT solver
+pytest>=7.0
+jupyter>=1.0

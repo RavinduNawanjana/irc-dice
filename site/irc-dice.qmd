@@ -1,0 +1,68 @@
+---
+title: "IRC-DICE: Institutions, First-Loss Finance and the Cost of Capital"
+subtitle: "An exploratory two-region extension of DICE-2023 in which the cost of capital in emerging and developing economies falls with institutional effectiveness"
+author: "Ravindu Nawanjana"
+date: "December 2026"
+toc: true
+---
+
+[Code and replication](https://github.com/RavinduNawanjana/irc-dice) | Status: exploratory, work in progress
+
+## Question
+
+Financing makes up about half the cost of solar power in emerging and developing economies, where the cost of capital is more than twice that of advanced economies (IEA 2024). Integrated assessment models now differentiate the cost of capital by region (Ameli et al. 2021; Calcaterra et al. 2024), but the country risk premium is either held fixed or converges along an imposed path.
+
+IRC-DICE asks what changes when that premium falls only as institutions improve, and when a first-loss concessional tranche can lower it further. Carbon pricing, institution-building and concessional finance are then chosen together.
+
+## Model
+
+The core is DICE-2023 (Barrage and Nordhaus 2024), reimplemented in Python with Pyomo and IPOPT and split into two regions:
+
+- advanced economies plus China;
+- emerging and developing economies.
+
+In the second region, the clean-energy cost of capital is the advanced-economy rate plus a country spread. The spread falls with an institutional effectiveness stock that follows the Institutional Reinforcement Cycle from my MSc research:
+
+$$E_{t+1} = (1-\delta)E_t + \gamma (I_t P_t B_t T_t)^{\theta}$$
+
+A first-loss tranche moves expected losses from private senior lenders, who price them with a markup, to a concessional funder, who bears them at cost. The blended cost of capital passes into abatement costs through the capital recovery factor.
+
+## Validation
+
+With one region, or two identical regions, the model reproduces the DICE-2023 cost-benefit optimum:
+
+- emissions of 42.9, 37.1 and 15.9 GtCO2 in 2020, 2050 and 2100;
+- an emissions control rate of 0.39 in 2050;
+- a 2025 social cost of carbon of $59.07 per tonne.
+
+## Results
+
+The calibration is illustrative, so the results show mechanisms rather than estimates.
+
+![EMDE cost of capital and emissions control by scenario](figures/fig1_wacc_abatement.png)
+
+![Institutional effectiveness and first-loss share](figures/fig3_irc_first_loss.png)
+
+![Welfare relative to a fixed regional cost of capital](figures/fig4_welfare.png)
+
+- **A higher regional cost of capital is costly.** It lowers abatement in emerging economies and lowers welfare relative to a uniform rate.
+- **Imposed convergence recovers almost all of that loss,** because the convergence is assumed rather than produced.
+- **Institutions improve slowly and at a cost.** When the premium falls only as institutions accumulate, the net gain through the financing channel alone is much smaller.
+- **First loss transfers risk rather than removing it.** It raises welfare only because private lenders charge more than expected losses.
+- **The joint policy does best.** First loss combined with gradual institution-building closes about half of the gap.
+
+## Next steps
+
+- Estimate the link between institutions and the cost of capital using panel data.
+- Replace the stylized loss distribution with a structural credit model.
+- Add more regions and deployment-driven learning in financing costs.
+
+## References
+
+Ameli, N. et al. (2021). Higher cost of finance exacerbates a climate investment trap in developing economies. *Nature Communications* 12, 4046.
+
+Barrage, L. and Nordhaus, W. (2024). Policies, projections, and the social cost of carbon: Results from the DICE-2023 model. *PNAS* 121(13), e2312030121.
+
+Calcaterra, M. et al. (2024). Reducing the cost of capital to finance the energy transition in developing countries. *Nature Energy* 9, 1241–1251.
+
+IEA (2024). *Reducing the Cost of Capital: Strategies to Unlock Clean Energy Investment in Emerging and Developing Economies*.
