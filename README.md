@@ -21,22 +21,23 @@ Two levers move it:
 
 The planner chooses emissions control, savings, the first-loss share and the pace of institution-building together, subject to climate damages.
 
-The model is exploratory. The DICE-2023 core reproduces published results exactly (see Validation). The finance and IRC blocks use an illustrative calibration, documented below, that is meant to show mechanisms and orders of magnitude rather than to support quantitative policy claims.
+The model is exploratory. The DICE-2023 core matches published results to rounding, except the 2020 social cost of carbon (see Validation). The finance and IRC blocks use an illustrative calibration, documented below, that is meant to show mechanisms and orders of magnitude rather than to support quantitative policy claims.
 
 ## Why it matters
 
 Integrated assessment models now differentiate the cost of capital by region and technology:
 
+- GCAM (Iyer et al. 2015, *Nature Climate Change*), where national institutions affect financing costs in electricity generation;
 - TIAM-UCL (Ameli et al. 2021, *Nature Communications*);
 - five models compared in Calcaterra et al. (2024, *Nature Energy*);
 - REMIND's WACC module;
-- GCAM and IMAGE studies in 2026.
+- GCAM (Frilingou et al. 2026, *Nature Communications*) and IMAGE (Waidelich et al. 2026, *Nature Climate Change*).
 
-In these models the **country** risk premium is either held fixed or converges along an imposed path, typically linearly to 2050. Calcaterra et al. note that country risk depends on the quality of institutions but remain agnostic about which policies would deliver convergence.
+In these models the **country** risk premium is set outside the model. It is held fixed, converges along an imposed path, or follows projected income. Yu et al. (2026) study optimal carbon prices under unequal clean energy financing costs. Calcaterra et al. note that country risk depends on the quality of institutions but remain agnostic about which policies would deliver convergence.
 
 The endogenous channels that exist are learning from deployment (financing experience curves, Egli et al. 2018; Campiglio et al. 2024, in a one-region growth model without damages) and development-finance risk-sharing in IMACLIM-R (Briera and Lefèvre 2024).
 
-To my knowledge, no welfare-maximizing IAM with climate damages has the country premium falling with an accumulating institutional stock and an explicit first-loss tranche, with carbon pricing, institution-building and concessional capital chosen jointly. That is the gap this code explores.
+To my knowledge, no welfare-maximizing IAM with climate damages has the country premium falling with an accumulating institutional stock and an explicit first-loss tranche, with carbon pricing, institution-building and concessional capital chosen jointly. That is the gap this code explores. My search ran to December 2026 and may have missed work.
 
 The claim is limited to that combination. Regional WACCs, endogenous financing costs and blended finance have each been modeled before.
 
@@ -44,11 +45,13 @@ The claim is limited to that combination. Regional WACCs, endogenous financing c
 
 ### Core
 
-The core is DICE-2023, reimplemented in Pyomo and solved with IPOPT. It has 81 five-year periods from 2020, the DFAIR carbon cycle, a two-box temperature model, quadratic damages and DICE-2023 preferences, including the risk-adjusted discount rate and the precautionary term. With one region it reproduces DICE-2023.
+The core is DICE-2023, reimplemented in Pyomo and solved with IPOPT. It has 81 five-year periods from 2020, the DFAIR carbon cycle, a two-box temperature model, quadratic damages and DICE-2023 preferences, including the risk-adjusted discount rate and the precautionary term. With one region it matches the published DICE-2023 optimal results to rounding, except the 2020 social cost of carbon.
 
 ### Regions
 
-The two regions aggregate the 12-region RICE2023 calibration:
+The two regions aggregate a 12-region calibration that DICEModel.jl calls RICE2023. It is an unofficial RICE-style calibration, not a release by the RICE authors. Its 2020 population is 7,345 million, against 7,753 million in DICE-2023, so the two-region model differs from DICE-2023 even with equal financing costs (UNI warms by 2.36 °C in 2100, against 2.58 °C in DICE-2023).
+
+The regions are:
 
 | Region | Members |
 |---|---|
@@ -85,7 +88,7 @@ The DICE abatement cost is treated as financed at the AE clean-energy WACC r_AE.
 Notes on the cost-of-capital block:
 
 - **First-loss tranche.** Lifetime losses are assumed exponentially distributed, so a first-loss tranche of thickness φ cuts senior expected loss by exp(−φ/m). Private lenders price expected loss with a markup κ > 1; a diversified concessional funder bears it at cost.
-- **Risk transfer, not removal.** First loss moves risk to the funder and gains welfare only through the gap between κ and 1. Institutions lower the risk itself. This follows the policy versus financial de-risking distinction in UNDP's DREI framework (Waissbein et al. 2013).
+- **Risk transfer, not removal.** First loss moves risk to the funder. It raises welfare by removing the private markup (κ above 1) and by moving losses to AE, where consumption has a lower marginal utility. Institutions lower the risk itself. This follows the policy versus financial de-risking distinction in UNDP's DREI framework (Waissbein et al. 2013).
 - **Rating cap.** First loss can remove at most half of the senior spread, which corresponds to the limited rating uplift from partial guarantees.
 - **Who pays.** Institution-building costs and first-loss losses are paid out of AE consumption.
 - **IRC inputs.** The inputs X(t) are either fixed, follow a path, or are chosen by the planner, with a cap on how fast X can rise.
@@ -95,15 +98,15 @@ Notes on the cost-of-capital block:
 | Parameter | Value | Source and status |
 |---|---|---|
 | DICE-2023 core | GAMS defaults | Barrage and Nordhaus (2024, PNAS); DICE2023-b-4-3-10.gms, as transcribed in DICEModel.jl (MIT) |
-| Regional data | RICE2023 12-region | DICEModel.jl `RICE2023()` (MIT), aggregated to two regions |
+| Regional data | RICE2023 12-region (unofficial) | DICEModel.jl `RICE2023()` (MIT), aggregated to two regions |
 | AE clean-energy WACC r_AE | 5% | IEA WEO 2024 assumption of 4–7% for solar PV and onshore wind; IRENA (2023) 4.0–5.4% for Western Europe and North America |
 | EMDE spread s₀ | 5 points (EMDE WACC 10%) | IEA (2024) *Reducing the Cost of Capital*: EMDE solar cost of capital "well over twice" AE. Sensitivity at 3 and 7 points |
 | Asset life n | 25 years | Standard for utility-scale renewables |
-| Capital share of abatement cost s_K | 0.70 | Fitted to IRENA (2023): LCOE rises about 80% when WACC goes from 2% to 10%. Reproduces IEA financing shares of LCOE (about 25–30% in AE, about 50% in EMDE) |
+| Capital share of abatement cost s_K | 0.70 | Set to match IEA financing shares of LCOE (about 25–30% in AE, about 50% in EMDE). LCOE then rises by about 72% when WACC goes from 2% to 10%, against about 80% in IRENA (2023) |
 | Private markup over expected loss κ | 2.5 | Illustrative. Sensitivity at 1.5 and 4 |
 | Effective duration D | 10 years | Illustrative |
 | First-loss rating cap | at most 50% of senior spread | Illustrative, guided by the roughly three-notch cap on rating uplift from partial guarantees (IMF WP/2025/002) |
-| IRC δ, γ, θ | 0.15 per year, 0.5, 0.5 | IRC paper (Nawanjana 2026), conceptual values, not estimated |
+| IRC δ, γ, θ | 0.15 per year, 0.5, 0.5 | IRC paper (Nawanjana 2026), conceptual values, not estimated. γ does not affect the results, because effectiveness is measured relative to its maximum, γ/δ |
 | Starting effectiveness E₀/E_max | 0.643 | Mean of the survey's current-architecture construct (CFA1–CFA4, n = 103), rescaled from the 1–5 scale to 0–1 |
 | Starting inputs I, P, B, T | 0.850, 0.766, 0.765, 0.828 | Survey construct profile, scaled so that I·P·B·T = (E₀/E_max)², placing the system at its 2020 steady state |
 | λ | 0.58 per unit of E | Set so that full institutional effectiveness halves the 2020 spread. The IEA attributes 70–80% of the gap to country factors; IMF WP/2025/73 finds a one-unit WGI improvement lowers EM sovereign spreads by about 22–29% |
@@ -123,9 +126,13 @@ Cost-benefit optimal run, one region and two identical regions, against DICE-202
 | Emissions control rate | 2030 | 0.24 | 0.240 | 0.240 |
 | | 2050 | 0.39 | 0.392 | 0.392 |
 | | 2100 | 0.84 | 0.840 | 0.840 |
+| Temperature (°C above 1765) | 2050 | 1.92 | 1.92 | 1.92 |
+| | 2100 | 2.58 | 2.58 | 2.58 |
 | Social cost of carbon (2019 USD/tCO₂) | 2025 | 59.07 | 59.07 | 59.07 |
 
-Benchmarks come from the GAMS-matched test suite of DICEModel.jl, and the 2025 SCC from PyDICE-2023 and Barrage and Nordhaus (2024). The tests in `tests/` check these automatically.
+The 2020 social cost of carbon does not match. The model gives USD 9.22, against USD 50 in the published paper, because 2020 emissions do not enter the carbon reservoirs in this code. That value should not be used.
+
+Benchmarks come from the GAMS-matched test suite and documentation of DICEModel.jl, and the 2025 SCC from PyDICE-2023 and Barrage and Nordhaus (2024). The tests in `tests/` check emissions, the control rate and the 2025 social cost of carbon automatically.
 
 ## Scenarios
 
@@ -141,7 +148,7 @@ Benchmarks come from the GAMS-matched test suite of DICEModel.jl, and the 2025 S
 
 ## Results (cost-benefit optimal, illustrative calibration)
 
-Welfare is measured relative to REG in DICE-2023 utility units, which are scaled to approximate present-value consumption in trillions of 2019 USD.
+Welfare is measured relative to REG in DICE-2023 utility units. With two regions these units are not dollars. Under equal weights, a 2020 dollar of consumption adds about 0.41 units in AE and 1.23 units in EMDE.
 
 | Scenario | Welfare vs REG | EMDE WACC 2050 | EMDE abatement 2050 | Warming 2100 (°C) |
 |---|---|---|---|---|
@@ -161,13 +168,13 @@ Full tables are in `results/`, and figures are in `figures/`.
 2. **Imposed convergence recovers almost the whole gap,** because the convergence is assumed rather than produced.
 3. **Endogenous institutions are slower and costly.** When the spread falls only as the IRC stock accumulates, and institution-building has a cost, the net financing-channel gain is much smaller.
    - Fast institutional change (IRC_HIGH) has a gross financing benefit of about 5.1 but costs about 6.0 in this calibration (`results/irc_gross_vs_net.csv`).
-   - Better institutions have benefits well beyond clean-energy finance, so this is a lower bound on their value.
+   - Better institutions have benefits well beyond clean-energy finance, so this comparison covers only the financing channel.
    - The comparison suggests imposed-convergence scenarios may overstate what is achievable unless institutional reform is cheap.
-4. **First loss gains welfare only because private pricing carries a markup over expected loss.** In this calibration the first-loss share sits at the rating-uplift cap, so that cap, not the optimizer, determines its size.
+4. **First loss raises welfare for two reasons.** It removes the private markup over expected loss, and it moves the cost of losses to AE, whose consumption has a lower marginal utility under equal weights. With no markup (κ = 1) the gain is 2.6, against 4.5 at baseline. With no markup and EMDE paying the losses, it is zero. In this calibration the first-loss share sits at the rating-uplift cap, so that cap, not the optimizer, determines its size.
 5. **The joint policy does best among the feasible policies.** It pairs first loss with gradual institution-building and closes roughly half of the UNI–REG gap.
 6. **Gains are larger under a 2 °C ceiling.** The UNI–REG gap rises to about 18 and JOINT recovers about 9 (`results/scenarios_2C.csv`).
 
-These patterns hold across the sensitivity cases in `results/sensitivity.csv`. Their size scales mainly with the initial spread and the institution-building cost.
+The ranking UNI, JOINT, FL, REG holds in every case in `results/sensitivity.csv`. The sign of IRC_HIGH does not. In separate reruns it turns positive with an initial spread of 7 points (+0.92), with an institution-building cost of 0.25% (+2.07) or 0.1% (+3.87) of output, and when full effectiveness removes 70% of the spread (+1.25).
 
 ## Limitations
 
@@ -212,12 +219,16 @@ site/irc-dice.qmd       project page for the website
 - Calcaterra, M., Aleluia Reis, L., Fragkos, P., et al. (2024). Reducing the cost of capital to finance the energy transition in developing countries. *Nature Energy* 9(10), 1241–1251. https://doi.org/10.1038/s41560-024-01606-7
 - Campiglio, E., Spiganti, A. and Wiskich, A. (2024). Clean innovation, heterogeneous financing costs, and the optimal climate policy mix. *Journal of Environmental Economics and Management* 128, 103071. https://doi.org/10.1016/j.jeem.2024.103071
 - Egli, F., Steffen, B. and Schmidt, T. S. (2018). A dynamic analysis of financing conditions for renewable energy technologies. *Nature Energy* 3, 1084–1092.
+- Frilingou, N., Van de Ven, D.-J., Sampedro, J., et al. (2026). Regional impacts on decarbonisation under evolving financing conditions for energy technologies. *Nature Communications* 17, 6611. https://doi.org/10.1038/s41467-026-73522-1
 - IEA (2024). *Reducing the Cost of Capital: Strategies to Unlock Clean Energy Investment in Emerging and Developing Economies*. Paris: IEA.
 - IRENA (2023). *The Cost of Financing for Renewable Power*. Abu Dhabi: IRENA.
-- Kotchen, M. J. and Vogt, A. (2025). Is the emphasis on cofinancing good for environmental multilateral funds? *World Development* 187.
+- Iyer, G. C., Clarke, L. E., Edmonds, J. A., et al. (2015). Improved representation of investment decisions in assessments of CO₂ mitigation. *Nature Climate Change* 5, 436–440. https://doi.org/10.1038/nclimate2553
+- Kotchen, M. J. and Vogt, A. (2025). Is the emphasis on cofinancing good for environmental multilateral funds? *World Development* 187, 106831. https://doi.org/10.1016/j.worlddev.2024.106831
 - Lonergan, K. E., Egli, F., Osorio, S., et al. (2023). Improving the representation of cost of capital in energy system models. *Joule* 7(3), 469–483. https://doi.org/10.1016/j.joule.2023.02.004
 - Nawanjana, R. (2026). The role of multilateral climate funds in shaping the architecture of climate finance. Proceedings of ICBS 2026 and ICOBI 2026; SSRN preprint.
+- Waidelich, P., Crassier, C., de Boer, H. S., et al. (2026). The impact of financing cost differences on global energy and industry decarbonization. *Nature Climate Change* 16, 1178–1186. https://doi.org/10.1038/s41558-026-02756-0
 - Waissbein, O., Glemarec, Y., Bayraktar, H. and Schmidt, T. S. (2013). *Derisking Renewable Energy Investment*. New York: UNDP.
+- Yu, X., Fan, Y. and Xiao, B. (2026). Global carbon pricing under financing inequality. *Energy Economics* 157, 109273. https://doi.org/10.1016/j.eneco.2026.109273
 
 ## Acknowledgments and copyright
 
