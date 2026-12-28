@@ -10,14 +10,14 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 from .model import Scenario, run
 from .params import (YEARS, FinanceParams, IRCParams, world_identical, world_one_region,
                      world_two_region)
 from .scenarios import scenarios
 
-# Categorical palette (validated for lightness, chroma and colour-vision separation);
-# line styles give a second, non-colour encoding.
+# Line styles repeat the color coding, so the figures also read in grayscale.
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"]
 STYLES = ["-", "--", "-.", ":", (0, (5, 1)), (0, (3, 1, 1, 1)), "-"]
 INK, INK2 = "#191919", "#666666"
@@ -88,7 +88,7 @@ def summary_table(res: dict) -> pd.DataFrame:
         rows.append({
             "scenario": k,
             "description": r["label"],
-            "welfare_vs_REG_PV_trn": round(r["utility"] - base, 2),
+            "welfare_vs_REG_units": round(r["utility"] - base, 2),
             "EMDE_WACC_2030_pct": round(100 * r["WACC"][idx(2030)], 2),
             "EMDE_WACC_2050_pct": round(100 * r["WACC"][idx(2050)], 2),
             "EMDE_abatement_2050": round(float(r["MIU"][idx(2050), 1]), 3),
@@ -144,8 +144,8 @@ def gross_irc_benefit() -> pd.DataFrame:
         sc = {s.name: s for s in scenarios()}[k]
         net = run(W, sc)["utility"] - reg
         free = run(W, sc, irc=replace(IRCParams(), inst_cost_full=0.0))["utility"] - reg
-        rows.append(dict(scenario=k, gross_gain_PV_trn=round(free, 2), net_gain_PV_trn=round(net, 2),
-                         implied_cost_PV_trn=round(free - net, 2)))
+        rows.append(dict(scenario=k, gross_gain_units=round(free, 2), net_gain_units=round(net, 2),
+                         implied_cost_units=round(free - net, 2)))
     return pd.DataFrame(rows)
 
 
@@ -202,24 +202,29 @@ def fig_irc(res, path):
 
 
 def fig_welfare(tab, path):
-    fig, ax = plt.subplots(figsize=(7, 3.6), constrained_layout=True)
-    t = tab.set_index("scenario").loc[SCEN_ORDER]
-    vals = t["welfare_vs_REG_PV_trn"].values
-    bars = ax.barh(range(len(vals)), vals, color=[COLORS[j] for j in range(len(vals))], height=0.6)
-    ax.set_yticks(range(len(vals)), SCEN_ORDER, fontsize=9, color=INK)
+    names = {"UNI": "Uniform WACC (UNI)", "CONV": "Imposed convergence (CONV)",
+             "JOINT": "First loss and institutions (JOINT)", "FL": "First loss only (FL)",
+             "IRC_LOW": "Institutions, slow (IRC_LOW)", "IRC_HIGH": "Institutions, fast (IRC_HIGH)"}
+    welfare = tab.set_index("scenario")["welfare_vs_REG_units"]
+    fig, ax = plt.subplots(figsize=(7, 3.4), constrained_layout=True)
+    for y, k in enumerate(names):
+        v = welfare[k]
+        ax.barh(y, v, height=0.6, color="#a6a6a6" if k in ("UNI", "CONV") else "#1f4e79")
+        ax.text(v + (0.15 if v >= 0 else -0.15), y, f"{v:.1f}".replace("-", "\u2212"),
+                va="center", ha="left" if v >= 0 else "right", fontsize=9, color=INK)
+    ax.set_yticks(range(len(names)), names.values(), fontsize=9, color=INK)
     ax.invert_yaxis()
-    ax.axvline(0, color=INK2, lw=0.8)
-    for b, v in zip(bars, vals):
-        ax.text(v + (0.15 if v >= 0 else -0.15), b.get_y() + b.get_height() / 2, f"{v:+.1f}",
-                va="center", ha="left" if v >= 0 else "right", fontsize=8, color=INK)
-    ax.set_title("Welfare relative to REG (PV consumption-equivalent, trillion 2019 USD)",
-                 loc="left", fontsize=10, color=INK)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    ax.tick_params(colors=INK2, labelsize=8)
-    lo, hi = min(vals.min(), 0), max(vals.max(), 0)
-    ax.set_xlim(lo - 2, hi + 2)
-    fig.savefig(path, dpi=200)
+    ax.axvline(0, color=INK, lw=0.8)
+    ax.set_xlabel("Welfare relative to REG (DICE-2023 utility units)", fontsize=9, color=INK)
+    ax.set_xlim(min(welfare.min(), 0) - 1.2, welfare.max() + 1.2)
+    ax.legend(handles=[Patch(color="#a6a6a6", label="Benchmark with no policy cost"),
+                       Patch(color="#1f4e79", label="Policy scenario")],
+              frameon=False, fontsize=8, loc="lower right")
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    ax.tick_params(axis="x", colors=INK2, labelsize=8)
+    fig.savefig(path, dpi=300)
     plt.close(fig)
 
 
