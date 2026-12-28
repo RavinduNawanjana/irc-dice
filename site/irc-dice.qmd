@@ -48,7 +48,7 @@ The calibration is illustrative, so the results show mechanisms rather than esti
 - **A higher regional cost of capital is costly.** It lowers abatement in emerging economies and lowers welfare relative to a uniform rate.
 - **Imposed convergence recovers almost all of that loss,** because the convergence is assumed rather than produced.
 - **Institutions improve slowly and at a cost.** When the premium falls only as institutions accumulate, the net gain through the financing channel alone is much smaller.
-- **First loss transfers risk rather than removing it.** It raises welfare only because private lenders charge more than expected losses.
+- **First loss transfers risk rather than removing it.** It raises welfare by removing the private markup over expected loss and by moving the cost of losses to advanced economies, where consumption has a lower marginal utility.
 - **The joint policy does best.** First loss combined with gradual institution-building closes about half of the gap.
 
 ## Next steps
